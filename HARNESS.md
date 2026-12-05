@@ -38,7 +38,6 @@ All jobs below are in `.github/workflows/ci.yml` (PR and push to develop/main) u
 | `dependency-audit` | `npm audit --audit-level=high` | yes |
 | `trivy-scan` | Trivy filesystem scan, CRITICAL/HIGH with a fix | yes |
 | CodeQL | `.github/workflows/codeql.yml` (PR, push, weekly) | yes |
-| AI review | `.github/workflows/ai-review.yml` (needs `ANTHROPIC_API_KEY`; path filter `internal/domain`, `apis`, `charts`, none of which exist here, so it does not fire) | no (advisory) |
 
 Local gates: `make check-fast` (lint + typecheck; the agent Stop hook runs it), `make check` (lint,
 typecheck, test, build), `make check-all` (check + dependency-audit), `make guide-lint`,
