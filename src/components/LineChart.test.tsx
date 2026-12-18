@@ -115,4 +115,17 @@ describe("LineChart", () => {
     render(<LineChart data={[]} emptyState={<span>No shift data yet.</span>} />);
     expect(screen.getByText("No shift data yet.")).toBeInTheDocument();
   });
+
+  // Regression: counterexamples fast-check shrank to (see PBT.md). The y
+  // domain used `value - 1` / `max - min`, which is 0/0 or Infinity at the
+  // extremes of the double range, so cy/points became NaN.
+  it.each([
+    ["a flat series beyond 2^54", [-(2 ** 54)]],
+    ["a series spanning the whole double range", [-1.4708398376146228e308, 1.797693134862315e308]],
+  ])("never emits NaN geometry for %s", (_name, values) => {
+    const { container } = render(
+      <LineChart data={values.map((value, i) => ({ label: `p${i}`, value }))} />,
+    );
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+  });
 });
