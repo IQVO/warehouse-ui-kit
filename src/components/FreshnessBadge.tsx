@@ -14,7 +14,9 @@ export function FreshnessBadge({
   lagSeconds: number | null;
   staleThresholdSeconds?: number;
 }): ReactElement {
-  if (lagSeconds === null) {
+  // NaN/Infinity (a division upstream) is no lag reading at all: "unknown",
+  // never "NaNs behind" in a green badge.
+  if (lagSeconds === null || !Number.isFinite(lagSeconds)) {
     return (
       <span style={badgeStyle("neutral")}>
         <Dot tone="neutral" /> freshness unknown
