@@ -64,6 +64,7 @@ make check            # lint typecheck test build (mirrors ci.yml)
 make check-all        # check + dependency-audit: run before pushing
 make guide-lint       # lint these agent guides (CI job guide-lint is blocking)
 make harness-test     # unit-test the agent hooks
+make prop             # property tests (fast-check, FC_RUNS=2000); see PBT.md. Nightly: fuzz-nightly.yml
 npm run test:watch    # vitest watch mode (jsdom + React Testing Library)
 npm run dev           # vite build --watch, for a linked consumer
 ```

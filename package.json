@@ -22,6 +22,7 @@
     "lint": "oxlint",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
+    "test:prop": "vitest run prop.test",
     "test:watch": "vitest"
   },
   "peerDependencies": {
@@ -29,6 +30,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@fast-check/vitest": "^0.6.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
@@ -36,6 +38,7 @@
     "@types/react-dom": "^19.3.0",
     "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-react": "^6.3.1",
+    "fast-check": "^5.0.1",
     "jsdom": "^31.2.0",
     "oxlint": "^1.97.0",
     "react": "^19.3.0",
