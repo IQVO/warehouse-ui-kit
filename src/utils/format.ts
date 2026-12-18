@@ -14,23 +14,35 @@
  *  labor-performance's meanEfficiencyPct) return null meaning the former. */
 export const NO_VALUE = "—";
 
+/**
+ * Intl keeps the sign of a value that rounds to zero ("-0", "-0.0"), which
+ * reads as a reading below zero when there is none. Drop it.
+ */
+export function unsignZero(formatted: string): string {
+  return /^-0(\.0)?$/.test(formatted) ? formatted.slice(1) : formatted;
+}
+
 /** Thousands-grouped integer; one decimal for fractions. */
 export function formatNumber(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return NO_VALUE;
   const fractionDigits = Number.isInteger(value) ? 0 : 1;
-  return value.toLocaleString("en-US", {
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  });
+  return unsignZero(
+    value.toLocaleString("en-US", {
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    }),
+  );
 }
 
 /** Compact form for tiles that must stay legible across a room: 12.4k. */
 export function formatCompact(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return NO_VALUE;
-  return value.toLocaleString("en-US", {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  });
+  return unsignZero(
+    value.toLocaleString("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }),
+  );
 }
 
 export function formatPercent(value: number | null | undefined): string {
@@ -46,14 +58,18 @@ export function formatDuration(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds)) return NO_VALUE;
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return `${s}s`;
-  if (s < 3600) return `${Math.round(s / 60)}m`;
-  if (s < 86400) {
-    const h = Math.floor(s / 3600);
-    const m = Math.round((s % 3600) / 60);
+  // Round each unit once, from the TOTAL, then split: rounding the remainder
+  // separately printed "1h 60m" / "1d 24h" just under a unit boundary.
+  const totalMinutes = Math.round(s / 60);
+  if (totalMinutes < 60) return `${totalMinutes}m`;
+  const totalHours = Math.round(s / 3600);
+  if (totalMinutes < 1440) {
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
     return m === 0 ? `${h}h` : `${h}h ${String(m).padStart(2, "0")}m`;
   }
-  const d = Math.floor(s / 86400);
-  const h = Math.round((s % 86400) / 3600);
+  const d = Math.floor(totalHours / 24);
+  const h = totalHours % 24;
   return h === 0 ? `${d}d` : `${d}d ${String(h).padStart(2, "0")}h`;
 }
 

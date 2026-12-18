@@ -12,6 +12,8 @@
  * and stroke through the `style` prop, where var() does resolve.
  */
 
+import { unsignZero } from "../utils/format";
+
 /** One labelled measurement. The shape every chart primitive consumes. */
 export interface ChartDatum {
   /** Short category / bucket / timestamp label, e.g. "Allocated" or "09:00". */
@@ -45,10 +47,12 @@ export const NO_VALUE = "—";
 export function formatChartValue(value: number): string {
   if (!Number.isFinite(value)) return NO_VALUE;
   const fractionDigits = Number.isInteger(value) ? 0 : 1;
-  return value.toLocaleString("en-US", {
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  });
+  return unsignZero(
+    value.toLocaleString("en-US", {
+      minimumFractionDigits: fractionDigits,
+      maximumFractionDigits: fractionDigits,
+    }),
+  );
 }
 
 /** Non-finite values (NaN/Infinity from a division upstream) read as 0. */
