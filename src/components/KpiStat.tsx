@@ -114,9 +114,12 @@ export function KpiStat({
   href,
 }: KpiStatProps): ReactElement {
   const isNumber = typeof value === "number" && Number.isFinite(value);
+  // NaN/Infinity (a division upstream) is no reading, same as null: never
+  // rendered as the words "NaN" / "Infinity".
+  const missing = value == null || (typeof value === "number" && !isNumber);
 
   const resolvedState: KpiState =
-    state !== "ok" ? state : value == null ? "no-data" : "ok";
+    state !== "ok" ? state : missing ? "no-data" : "ok";
 
   const resolvedTone: KpiTone =
     resolvedState === "unavailable"
@@ -124,7 +127,7 @@ export function KpiStat({
       : (tone ?? (isNumber ? toneFromThreshold(value, threshold) : null) ?? "neutral");
 
   const rendered: ReactNode =
-    resolvedState === "unavailable" || value == null
+    resolvedState === "unavailable" || missing
       ? NO_VALUE
       : isNumber
         ? applyFormat(value, format)
