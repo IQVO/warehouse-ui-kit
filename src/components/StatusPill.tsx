@@ -128,7 +128,12 @@ export function StatusPill({
   tone,
   size = "md",
 }: StatusPillProps): ReactElement {
-  const resolvedTone = tone ?? STATUS_TONE[status] ?? "neutral";
+  // Own keys only: a status of "constructor" / "toString" must not resolve to
+  // an Object.prototype member and crash the destructuring below.
+  const resolvedTone =
+    tone ??
+    (Object.hasOwn(STATUS_TONE, status) ? STATUS_TONE[status] : undefined) ??
+    "neutral";
   const { fg, bg } = TONE_VARS[resolvedTone];
   const style: CSSProperties = {
     display: "inline-flex",
