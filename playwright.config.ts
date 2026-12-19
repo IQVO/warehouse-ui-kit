@@ -38,9 +38,10 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
   webServer: {
-    // The gallery is built first (npm run test:visual). `node vite.js` directly, not `npm run`/`npx`: Playwright stops the
-    // server it started, and a wrapper process can outlive it and block the next run on vite's preview lock.
-    command: "node node_modules/vite/bin/vite.js preview -c gallery/vite.config.ts",
+    // The gallery is built first (npm run test:visual). `--bypass-lock`: Playwright kills the server it started, vite then
+    // leaves its preview lock file behind, and a second run in the same checkout (visual-update.yml runs one right after
+    // the update) finds the dead PID's lock, which may by now be another live process, and refuses to start.
+    command: "node node_modules/vite/bin/vite.js preview -c gallery/vite.config.ts --bypass-lock",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
