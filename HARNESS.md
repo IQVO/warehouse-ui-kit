@@ -36,6 +36,7 @@ All jobs below are in `.github/workflows/ci.yml` (PR and push to develop/main) u
 | `test` | `npm test` (vitest, jsdom + Testing Library): example, property (200 runs), accessibility (axe), design-token contrast and public-API tests | yes |
 | `prop-fuzz` | `FC_RUNS=2000 npm run test:prop`; nightly `fuzz-nightly.yml` at 50000 | yes (nightly opens `harness:red`, never blocks a PR) |
 | `mutation` | StrykerJS, incremental, on PRs; `mutation-weekly.yml` runs it in full | yes (below `thresholds.break`) |
+| `visual` | `npm run check:visual-image` then `npm run test:visual` inside `mcr.microsoft.com/playwright:v<version>-noble`: Playwright + Chromium screenshot every `gallery/` case (both surfaces) against `visual/__screenshots__/*.png`, zero tolerance; uploads `visual-diff` (expected/actual/diff) when red. Baselines: `make visual-update` or the `visual-update.yml` workflow (artifact `visual-baselines`). Not part of `npm test` | yes |
 | `consumers` | builds the kit from the PR, then type-checks, tests and builds `warehouse-console` and `warehouse-floor-client` (their `develop`) against it | yes |
 | `build` | `npm run build` (`tsc -b && vite build`) then `npm run check:dist` (entry points, export list in `scripts/api-surface.json`, types, tokens, peers) | yes |
 | `dependency-audit` | `npm audit --audit-level=high` | yes |

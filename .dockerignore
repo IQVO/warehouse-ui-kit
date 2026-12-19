@@ -18,6 +18,9 @@
 # platform's binaries, and incidentally drops ~176MB from the build context.
 node_modules
 dist
+.gallery-dist
+test-results
+playwright-report
 
 # Local build/test noise that never affects the published bundle.
 .vite

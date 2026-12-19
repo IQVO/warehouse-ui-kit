@@ -20,12 +20,17 @@
     "dev": "vite build --watch",
     "build": "tsc -b && vite build",
     "check:dist": "node scripts/check-dist.mjs",
+    "check:visual-image": "node scripts/check-visual-image.mjs",
     "lint": "oxlint",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:prop": "vitest run prop.test",
     "test:mutation": "stryker run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "gallery:build": "vite build -c gallery/vite.config.ts",
+    "gallery:preview": "vite preview -c gallery/vite.config.ts",
+    "test:visual": "npm run gallery:build && playwright test",
+    "test:visual:update": "npm run gallery:build && playwright test --update-snapshots"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -33,6 +38,9 @@
   },
   "devDependencies": {
     "@fast-check/vitest": "^0.6.2",
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@playwright/test": "1.66.1",
     "@stryker-mutator/core": "^10.2.0",
     "@stryker-mutator/vitest-runner": "^10.2.0",
     "@testing-library/jest-dom": "^8.0.0",

@@ -34,7 +34,9 @@ paths:
 - **Tests (every component gets all of these):** an example test beside it (`Xxx.test.tsx`, Testing Library, query by
   role and name); a property test when it formats, scales or decides (`Xxx.prop.test.tsx`, `src/test/fc.ts`, render-heavy
   ones through `renderOnce`); an entry in `src/a11y.test.tsx` for each state it can be in (axe); and, if it is exported, a
-  line in `scripts/api-surface.json`. Add its file to `mutate` in `stryker.config.json` unless it is only inline styling.
+  line in `scripts/api-surface.json`; and a gallery entry (`gallery/cases.chrome.tsx` / `gallery/cases.data.tsx`, every state, small) so the
+  screenshots in `visual/` pin how it looks on both surfaces (`make visual-update`, then commit the PNGs; CI job `visual`).
+  Add its file to `mutate` in `stryker.config.json` unless it is only inline styling (then the gallery entry is its only look-check).
   Setup is `src/test/setup.ts`. Test files must not enter `tsconfig.app.json`.
 - **Contrast is a token property:** any new colour token that carries text gets a pair in `src/tokens/tokens.test.ts`
   (4.5:1; 3:1 for non-text). `var(--wh-*)` must name a declared token or one the component itself assigns.

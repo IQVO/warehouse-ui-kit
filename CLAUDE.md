@@ -66,13 +66,15 @@ make guide-lint       # lint these agent guides (CI job guide-lint is blocking)
 make harness-test     # unit-test the agent hooks
 make check-dist       # build, then verify the BUILT package: export list (scripts/api-surface.json), types, tokens, peers
 make prop             # property tests (fast-check, FC_RUNS=2000); see PBT.md. Nightly: fuzz-nightly.yml
+make visual           # screenshot regression of the style-only parts in the CI docker image (gallery/, visual/); CI job `visual`, required
+make visual-update    # regenerate visual/__screenshots__ after an INTENDED visual change (never commit macOS-rendered PNGs)
 make mutation         # StrykerJS mutation run (incremental); see MUTATION.md. CI job `mutation` + mutation-weekly.yml
 npm run test:watch    # vitest watch mode (jsdom + React Testing Library)
 npm run dev           # vite build --watch, for a linked consumer
 ```
 
 CI (`.github/workflows/ci.yml` + `.github/workflows/codeql.yml`) runs lint, typecheck,
-test, prop-fuzz, mutation, consumers (builds the console and floor-client against the PR), build + check-dist,
+test, visual, prop-fuzz, mutation, consumers (builds the console and floor-client against the PR), build + check-dist,
 `npm audit --audit-level=high`, trivy and guide-lint on every push/PR.
 Branch flow: GitFlow, PRs into `develop`; never push to develop/main (hooks block it).
 

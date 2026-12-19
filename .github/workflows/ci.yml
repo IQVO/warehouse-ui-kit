@@ -109,6 +109,33 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Visual regression of the style-only parts (Card, AppShell chrome, badges, charts, KpiStat, Timeline, DataTable) on both
+  # surfaces: Playwright + Chromium screenshot a static gallery built from src/ (gallery/) against the committed PNGs in
+  # visual/__screenshots__. Runs in the official Playwright image, the same one `make visual-update` and the
+  # visual-update workflow use, so baselines and comparison share OS, browser build and fonts (scripts/check-visual-image.mjs
+  # keeps the tag equal to @playwright/test). Not part of `npm test`. A red job uploads expected/actual/diff images.
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+    steps:
+      # Pinned to immutable commit SHAs to prevent tag-rewrite supply-chain risk.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - run: npm ci
+      - run: npm run check:visual-image
+      - run: npm run test:visual
+      - name: Upload expected / actual / diff images
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-diff
+          path: |
+            test-results/visual/
+            playwright-report/visual/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Property-based tests (fast-check, *.prop.test.ts[x]) at 10x the case count of `npm test`.
   # They also run inside `test` at the default 200; this job is the deeper pass (see PBT.md).
   prop-fuzz:
@@ -265,6 +292,7 @@ jobs:
       - prop-fuzz
       - mutation
       - consumers
+      - visual
       - build
       - dependency-audit
       - trivy-scan

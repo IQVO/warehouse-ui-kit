@@ -5,7 +5,7 @@
 # used across every repo in the warehouse-systems fleet, including the
 # eight Go bounded-context repos.
 
-.PHONY: help install lint typecheck test prop mutation build check-dist dependency-audit check check-all
+.PHONY: help install lint typecheck test prop mutation build check-dist dependency-audit visual visual-update check check-all
 
 help:
 	@echo "warehouse-ui-kit — local quality gate (targets mirror .github/workflows/ci.yml)"
@@ -20,6 +20,8 @@ help:
 	@echo "  build             tsc -b && vite build"
 	@echo "  check-dist        the BUILT package: entry points, export list, types, tokens, peers (run after build)"
 	@echo "  dependency-audit  npm audit --audit-level=high"
+	@echo "  visual            screenshot comparison in the CI docker image (needs docker; not part of check)"
+	@echo "  visual-update     regenerate visual baselines in that image after an intended visual change"
 	@echo ""
 	@echo "  check             FAST bundle: lint typecheck test build"
 	@echo "  check-all         check + dependency-audit — run this before pushing"
@@ -71,3 +73,20 @@ guide-lint: ## lint agent guides: skills load, references resolve, context budge
 harness-test: ## unit-test the agent hooks (pre/post/stop)
 	python3 scripts/harness/test_hook.py
 	python3 scripts/harness/test_red_issue.py
+
+# ---- visual regression (Playwright + Chromium against the gallery/ page) ----------------------------------
+# Baselines are Linux/Chromium PNGs, so both targets run in the SAME image CI uses (keep the tag equal to the
+# @playwright/test version in package.json). `npm ci` runs inside the container into a named volume, so the host's
+# macOS node_modules is never touched. --platform linux/amd64 = the ubuntu-latest runner's architecture.
+VISUAL_IMAGE ?= mcr.microsoft.com/playwright:v1.66.1-noble
+VISUAL_DOCKER = docker run --rm --init --ipc=host --platform linux/amd64 \
+	-v "$(CURDIR)":/work -v warehouse-ui-kit-visual-node-modules:/work/node_modules -w /work \
+	-e CI=1 $(VISUAL_IMAGE) bash -c
+
+# Compare against the committed baselines (what CI job `visual` runs). Diffs land in test-results/visual and playwright-report/visual.
+visual:
+	$(VISUAL_DOCKER) 'npm ci --no-audit --no-fund && npm run test:visual'
+
+# Regenerate the baselines after an INTENDED visual change; review the PNG diff in git before committing.
+visual-update:
+	$(VISUAL_DOCKER) 'npm ci --no-audit --no-fund && npm run test:visual:update'
