@@ -120,4 +120,32 @@ describe("useFetch", () => {
     renderHook(() => useFetch("/orders/1", { enabled: false }));
     expect(fetch).not.toHaveBeenCalled();
   });
+  /**
+   * Regression (model-based test in useFetch.prop.test.tsx, shrunk
+   * counterexample `[changeUrl(null), settle(pending #0, ...)]`): the answer
+   * for the previous url landed after the url became null, showing that
+   * url's data or error under an empty target.
+   */
+  it.each([
+    ["data", () => jsonResponse({ order: "A-1" })],
+    ["an error", () => jsonResponse(null, 503)],
+  ] as const)("never shows the previous url's %s once the url becomes null", async (_label, answer) => {
+    let settle!: (r: Response) => void;
+    vi.mocked(fetch).mockImplementation(
+      () => new Promise<Response>((resolve) => (settle = resolve)),
+    );
+    const { result, rerender } = renderHook(({ url }: { url: string | null }) => useFetch<unknown>(url), {
+      initialProps: { url: "/orders/A-1" as string | null },
+    });
+    expect(result.current.loading).toBe(true);
+
+    rerender({ url: null });
+    await act(async () => {
+      settle(answer());
+    });
+
+    expect(result.current).toMatchObject({ data: null, error: null, loading: false, stale: false });
+    expect(result.current.lastUpdatedAt).toBeNull();
+    expect(vi.mocked(fetch).mock.calls[0]![1]!.signal!.aborted).toBe(true);
+  });
 });
