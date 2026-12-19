@@ -93,4 +93,14 @@ describe("KpiStat", () => {
       expect(container.querySelector(".wh-kpi")).toHaveAttribute("data-state", "no-data");
     },
   );
+
+  it("renders a non-number value (a node the caller formatted) as given, as a real reading", () => {
+    const { container } = render(<KpiStat label="Docks" value="12 / 40" threshold={{ dangerAbove: 0 }} />);
+    expect(container.querySelector(".wh-kpi__value")).toHaveTextContent("12 / 40");
+    expect(container.querySelector(".wh-kpi")).toHaveAttribute("data-state", "ok");
+    // thresholds apply to numbers only
+    expect(
+      container.querySelector<HTMLElement>(".wh-kpi__accent")!.style.getPropertyValue("--wh-kpi-accent"),
+    ).toBe("var(--wh-color-accent)");
+  });
 });
