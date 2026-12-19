@@ -85,7 +85,8 @@ What makes a baseline reproducible, and what each piece costs if it is removed:
   clock. `AppShell`'s `min-height: 100vh` is neutralised in the gallery so a baseline is not viewport-high.
 - **Tolerance by measurement.** `threshold: 0`, `maxDiffPixels: 0`. Measured: `make visual-update` run twice gives 22
   byte-identical PNGs (same SHA-1), `make visual` run twice gives 0 differing pixels, and CI (native amd64) compares clean
-  against baselines written under emulated amd64. A one-unit change of one colour channel (`#3dd68c` to `#3dd68d`) fails it.
+  against baselines written under emulated amd64 (the `visual-update` workflow's own PNGs were byte-identical to the
+  committed ones for every case a probe change did not touch). A one-unit change of one colour channel (`#3dd68c` to `#3dd68d`) fails it.
   If a runner ever shows noise, raise `threshold` first, `maxDiffPixels` last, and write the measurement here.
 - **Small.** One box per component, not per page: 22 PNGs, about 385 KB in total (plain git; the repo does not use LFS). Add a
   case as a small composition, not a full-width one, and check the total with `cat visual/__screenshots__/*.png | wc -c`.
