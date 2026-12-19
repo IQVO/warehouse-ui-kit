@@ -66,7 +66,6 @@ make guide-lint       # lint these agent guides (CI job guide-lint is blocking)
 make harness-test     # unit-test the agent hooks
 make prop             # property tests (fast-check, FC_RUNS=2000); see PBT.md. Nightly: fuzz-nightly.yml
 make mutation         # StrykerJS mutation run (incremental); see MUTATION.md. CI job `mutation` + mutation-weekly.yml
-make mutation         # StrykerJS mutation run (incremental); see MUTATION.md. CI job `mutation` + mutation-weekly.yml
 npm run test:watch    # vitest watch mode (jsdom + React Testing Library)
 npm run dev           # vite build --watch, for a linked consumer
 ```
