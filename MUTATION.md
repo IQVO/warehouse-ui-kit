@@ -40,7 +40,7 @@ Static mutants (module-level tables evaluated once at import: `STATUS_TONE`, `TO
 | `ci.yml` job `mutation`, every pull request | `npx stryker run --incremental`, restoring `reports/stryker-incremental.json` from this branch's cache, else develop's; uploads the HTML report | score below `thresholds.break` fails; 30-minute timeout |
 | `mutation-weekly.yml`, Sundays 05:00 UTC and on demand | `npx stryker run --force` on develop, saves the result under the develop cache key | `thresholds.break`; a scheduled failure opens the `harness:red` issue |
 
-No sharding: one runner. Shard (matrix over `mutate` globs, one incremental cache per shard, a job summing only the
+No sharding: the first PR run (cold cache, every mutant) took 14 minutes on one GitHub runner, same 84.25. Shard (matrix over `mutate` globs, one incremental cache per shard, a job summing only the
 files each shard owns from the shard JSON reports) once a cold run nears 25 minutes.
 
 ## Score
