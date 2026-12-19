@@ -86,11 +86,14 @@ export function LineChart({
     const rawMin = Math.min(...domainValues);
     const rawMax = Math.max(...domainValues);
     // A perfectly flat series has zero range; pinning it to the vertical
-    // middle beats dividing by zero and rendering NaN coordinates.
-    const flat = rawMax - rawMin === 0;
-    const pad = flat ? 1 : (rawMax - rawMin) * 0.1;
-    const lo = rawMin - pad;
-    const hi = rawMax + pad;
+    // middle beats dividing by zero and rendering NaN coordinates. The span
+    // is measured in quarter-units so a series reaching +-Number.MAX_VALUE
+    // cannot overflow to Infinity, and a flat one at >= 2^54 (where
+    // `value - 1 === value`) is still flat rather than 0/0.
+    const qSpan = rawMax / 4 - rawMin / 4;
+    const flat = !(qSpan > 0);
+    const qLo = rawMin / 4 - qSpan * 0.1;
+    const qRange = qSpan * 1.2;
 
     const usableH = plotH - PAD_Y * 2;
     const usableW = VIEW_W - PAD_X * 2;
@@ -99,7 +102,9 @@ export function LineChart({
     const xAt = (i: number): number =>
       n === 1 ? VIEW_W / 2 : PAD_X + (i / (n - 1)) * usableW;
     const yAt = (value: number): number =>
-      PAD_Y + (1 - (safeValue(value) - lo) / (hi - lo)) * usableH;
+      flat
+        ? PAD_Y + usableH / 2
+        : PAD_Y + (1 - (safeValue(value) / 4 - qLo) / qRange) * usableH;
 
     const points = values.map((v, i) => `${xAt(i)},${yAt(v)}`).join(" ");
     const lastX = xAt(n - 1);

@@ -82,4 +82,15 @@ describe("KpiStat", () => {
       "/facility",
     );
   });
+
+  // Regression (fast-check counterexample Infinity): a non-finite number was
+  // handed to React as a node and printed as the word "NaN"/"Infinity".
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "renders %s as the em dash, like a null reading",
+    (value) => {
+      const { container } = render(<KpiStat label="Pick queue" value={value} />);
+      expect(container.querySelector(".wh-kpi__value")).toHaveTextContent("—");
+      expect(container.querySelector(".wh-kpi")).toHaveAttribute("data-state", "no-data");
+    },
+  );
 });
