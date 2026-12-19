@@ -8,6 +8,7 @@ import { KpiStat } from "./KpiStat";
 import type { KpiFormat } from "./KpiStat";
 import { StatusPill } from "./StatusPill";
 import { fcParams, PROP_TIMEOUT_MS } from "../test/fc";
+import { renderOnce } from "../test/renderOnce";
 
 const params = fcParams();
 
@@ -129,34 +130,36 @@ describe("DataTable", () => {
 
   it.prop([rows], params)(
     "renders exactly one body row per input row, in order; none means the empty state",
-    (rs) => {
-      const { container, unmount } = render(
+    async (rs) => {
+      await renderOnce(
         <DataTable columns={columns} rows={rs} rowKey={(r) => r.id} emptyState="EMPTY" />,
+        ({ container }) => {
+          const bodyRows = Array.from(container.querySelectorAll("tbody tr"));
+          if (rs.length === 0) {
+            expect(bodyRows).toHaveLength(1);
+            expect(bodyRows[0]!.textContent).toBe("EMPTY");
+          } else {
+            expect(bodyRows.map((tr) => tr.querySelector("td")!.textContent)).toEqual(
+              rs.map((r) => r.id),
+            );
+          }
+        },
       );
-      const bodyRows = Array.from(container.querySelectorAll("tbody tr"));
-      if (rs.length === 0) {
-        expect(bodyRows).toHaveLength(1);
-        expect(bodyRows[0]!.textContent).toBe("EMPTY");
-      } else {
-        expect(bodyRows.map((tr) => tr.querySelector("td")!.textContent)).toEqual(
-          rs.map((r) => r.id),
-        );
-      }
-      unmount();
     },
     PROP_TIMEOUT_MS,
   );
 
   it.prop([rows, fc.integer({ min: 0, max: 15 })], params)(
     "while loading, shows exactly loadingRowCount skeleton rows and none of the data",
-    (rs, count) => {
-      const { container, unmount } = render(
+    async (rs, count) => {
+      await renderOnce(
         <DataTable columns={columns} rows={rs} rowKey={(r) => r.id} loading loadingRowCount={count} />,
+        ({ container }) => {
+          expect(container.querySelectorAll("tbody tr")).toHaveLength(count);
+          expect(container.querySelector("table")!.getAttribute("aria-busy")).toBe("true");
+          for (const r of rs) expect(container.textContent).not.toContain(r.id);
+        },
       );
-      expect(container.querySelectorAll("tbody tr")).toHaveLength(count);
-      expect(container.querySelector("table")!.getAttribute("aria-busy")).toBe("true");
-      for (const r of rs) expect(container.textContent).not.toContain(r.id);
-      unmount();
     },
     PROP_TIMEOUT_MS,
   );

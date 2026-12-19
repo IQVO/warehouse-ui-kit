@@ -3,7 +3,7 @@ import { it } from "@fast-check/vitest";
 import * as fc from "fast-check";
 import { maxOf, ratioOfMax, safeValue, truncateLabel } from "./chartCommon";
 import type { ChartDatum } from "./chartCommon";
-import { fcParams } from "../test/fc";
+import { fcParams, PROP_TIMEOUT_MS } from "../test/fc";
 
 const params = fcParams();
 
@@ -18,7 +18,7 @@ describe("safeValue / maxOf", () => {
     expect(Number.isFinite(s)).toBe(true);
     expect(safeValue(s)).toBe(s);
     if (Number.isFinite(v)) expect(s).toBe(v);
-  });
+  }, PROP_TIMEOUT_MS);
 
   it.prop([series], params)(
     "maxOf is finite, >= 0, >= every finite value, and one of them (or the 0 floor)",
@@ -32,6 +32,7 @@ describe("safeValue / maxOf", () => {
       const finiteValues = data.map((d) => d.value).filter(Number.isFinite);
       expect(m === 0 || finiteValues.includes(m)).toBe(true);
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([series, fc.integer()], params)(
@@ -42,6 +43,7 @@ describe("safeValue / maxOf", () => {
       );
       expect(maxOf(shuffled)).toBe(maxOf(data));
     },
+    PROP_TIMEOUT_MS,
   );
 });
 
@@ -60,6 +62,7 @@ describe("ratioOfMax", () => {
       expect(r).toBeGreaterThanOrEqual(0);
       expect(r).toBeLessThanOrEqual(1);
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([finiteDouble, finiteDouble, finiteDouble], params)(
@@ -68,6 +71,7 @@ describe("ratioOfMax", () => {
       const [lo, hi] = a <= b ? [a, b] : [b, a];
       expect(ratioOfMax(lo, max)).toBeLessThanOrEqual(ratioOfMax(hi, max));
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([finiteDouble, fc.double({ max: 0, noNaN: true })], params)(
@@ -75,6 +79,7 @@ describe("ratioOfMax", () => {
     (v, max) => {
       expect(ratioOfMax(v, max)).toBe(0);
     },
+    PROP_TIMEOUT_MS,
   );
 });
 
@@ -94,10 +99,11 @@ describe("truncateLabel", () => {
         expect(s.startsWith(out.slice(0, -1))).toBe(true);
       }
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([label, width], params)("is idempotent", (s, n) => {
     const once = truncateLabel(s, n);
     expect(truncateLabel(once, n)).toBe(once);
-  });
+  }, PROP_TIMEOUT_MS);
 });

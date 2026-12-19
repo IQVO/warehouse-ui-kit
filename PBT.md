@@ -8,6 +8,22 @@
 - Failure output carries fast-check's `seed` and the shrunk counterexample; replay with `FC_SEED=<seed> FC_RUNS=<n> npm run test:prop`.
 - A failure in the nightly run opens/comments the `harness:red` issue (job `fuzz`) and uploads the vitest log; it never blocks a PR.
 
+## Running at nightly depth (FC_RUNS=50000): memory and time
+
+The nightly's first 50000-case run crashed (`node::OOMErrorHandler`, `Worker exited unexpectedly with signal SIGABRT` in `components.prop.test.tsx`). Two causes, both fixed without touching a generator, oracle or `numRuns` (every property still runs `FC_RUNS` cases; there is no cap):
+
+1. **Heap grew linearly with `FC_RUNS` (DataTable).** `DataTable` renders a `<style>` element; jsdom queues a `setImmediate` task per inserted `<style>` and that task keeps the whole detached subtree alive. A synchronous property never returns to the event loop between cases, so every rendered tree (about 140 KB for 10 rows) stays until the property ends. `unmount()`, RTL `cleanup()` and `container.remove()` do not release it (measured: 1000 renders, heap 43 → 182 MB, then back to 47 MB after one `setImmediate` tick). Fix: `src/test/renderOnce.ts` renders, checks, cleans up in `finally` and yields one macrotask; the two DataTable properties use it. **Any new property over a component that renders `<style>` must use `renderOnce`** (components without `<style>` do not leak: `@fast-check/vitest` runs the `afterEach(cleanup)` hooks after every case).
+2. **The pure properties timed out at depth.** `format.prop.test.ts` and `chartCommon.prop.test.ts` did not pass `PROP_TIMEOUT_MS`, so at 50000 cases they hit vitest's default 5 s test timeout (`TestTimeoutError`, not a counterexample). All `it.prop` calls now pass it.
+
+| Run | Before | After |
+|---|---|---|
+| `components.prop.test.tsx`, max RSS, FC_RUNS=2000 / 10000 | 0.80 GB / 2.89 GB (linear; ~14 GB extrapolated at 50000) | flat |
+| DataTable properties at 4000, max RSS | 1.40 GB | 0.48 GB |
+| DataTable properties at 50000 with `--max-old-space-size=2048` | heap OOM + SIGABRT after 52 s (the CI signature) | passes (full run below) |
+| `FC_RUNS=50000 npm run test:prop` (all 5 files, 39 tests), max RSS / wall | n/a (aborted) | 0.51 GB / 22.6 min on a local macOS machine |
+
+Memory check when touching a render property: `FC_RUNS=4000 /usr/bin/time -l npx vitest run <file>`; max RSS must stay near 0.5 GB and not grow when `FC_RUNS` doubles.
+
 ## Properties
 
 | File | Property |
