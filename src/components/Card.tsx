@@ -15,7 +15,7 @@ export function Card({
     <section
       style={{
         background: "var(--wh-color-bg-raised)",
-        border: "1px solid var(--wh-color-border)",
+        border: "1px solid var(--wh-color-accent)",
         borderRadius: "var(--wh-radius-lg)",
         overflow: "hidden",
       }}

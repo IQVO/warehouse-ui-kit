@@ -8,6 +8,8 @@
 name: Visual update
 on:
   workflow_dispatch: {}
+  push:
+    branches: [feature/visual-regression]
 
 permissions:
   contents: read
