@@ -35,6 +35,10 @@ layout or a chart type does (`CLAUDE.md`). A one-off screen layout stays in the 
      `fcParams()` from `src/test/fc.ts`; render-heavy properties through `renderOnce` (see `PBT.md`).
    - an entry per state in `src/a11y.test.tsx` (axe; the file's `expectAccessible` helper).
    - for a new colour token that carries text, the pair in `src/tokens/tokens.test.ts` (contrast).
+   - a **gallery entry** in `gallery/cases.chrome.tsx` or `gallery/cases.data.tsx` (`{ id, width, render }`: the component in
+     each state it can be in, small, fixed literals, no clock). It is screenshotted on both surfaces by `visual/gallery.spec.ts`,
+     and the missing baseline fails CI job `visual` until you run `make visual-update` (docker) and commit the new PNGs in
+     `visual/__screenshots__/` (never PNGs rendered on macOS; see `docs/development/testing.md`).
    Setup is already global (`src/test/setup.ts`). Tests stay out of `tsconfig.app.json`.
 7. **Verify:** `make check` (lint, typecheck, test, build, check-dist). Add the export name to
    `scripts/api-surface.json` in the same commit (`check-dist` and `src/index.api.test.ts` fail until you do), add the

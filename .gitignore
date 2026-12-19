@@ -27,3 +27,8 @@ dist-ssr
 # StrykerJS mutation reports, incremental baseline and sandbox (see MUTATION.md)
 reports/
 .stryker-tmp/
+
+# Visual regression (see docs/development/testing.md): built gallery, run output, HTML report
+.gallery-dist/
+test-results/
+playwright-report/

@@ -34,6 +34,11 @@
     "/reports",
     "/coverage",
     "/dist",
+    "/gallery",
+    "/visual",
+    "/playwright-report",
+    "/test-results",
+    "/.gallery-dist",
     "/INCIDENTS.md"
   ],
   "reporters": [

@@ -31,8 +31,10 @@ component is used where).
 
 Not mutated: `Card.tsx`. Its only logic is inline style values (a first run that included it left every style mutant
 alive: `background`, `border`, `borderRadius`, `overflow`, the header flex layout). No unit test can decide what a style
-looks like; that needs a visual-regression tool, which is not adopted. Its structure (heading vs node title, header only
-with a title or actions, padding) is pinned by `shell.test.tsx`. CSS files are never mutated.
+looks like, so `Card` is covered **visually, not by Stryker**: the `card` and `datatable` cases of the screenshot suite
+(`visual/`, CI job `visual`, see `docs/development/testing.md`) pin its look on both surfaces, and changing its border colour
+fails them. Its structure (heading vs node title, header only with a title or actions, padding) is pinned by
+`shell.test.tsx`. CSS files are never mutated; the same screenshots are what pin the shell, `KpiStat` and `Timeline` sheets.
 
 Static mutants (module-level tables evaluated once at import: `STATUS_TONE`, `TONE_VARS`, `CHART_TONE_COLOR`,
 `STATE_GLYPH`, the geometry constants) are ignored (`ignoreStatic`).
@@ -78,7 +80,8 @@ vertical bar chart, the line chart's vertical spread).
 
 - **Inline style literals (126)**: `style={{ fontSize: "var(--wh-font-size-xs)", ... }}` objects and their strings in
   the charts, `DataTable`, `StatusPill`. Presentation; no unit test reads CSS, and pinning every literal would
-  restate the markup. The colors that carry meaning are asserted (tone tokens of `StatusPill`, `FreshnessBadge`,
+  restate the markup. The rendered result of the shared ones is pinned by the screenshot suite (`visual/`), which is the
+  check for these survivors; a changed colour or size there fails the `visual` job. The colors that carry meaning are asserted (tone tokens of `StatusPill`, `FreshnessBadge`,
   `KpiStat`, `Timeline`, chart fills), so the survivors here are layout and typography only.
 - **React keys (8)**: `` key={`${label}-${i}`} `` → ``` `` ```. Keys never reach the DOM; with stable inputs an
   empty key renders the same tree.

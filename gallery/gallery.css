@@ -1,0 +1,65 @@
+/* Bundled fonts: the kit's own stacks (--wh-font-sans / --wh-font-mono) end up on Inter / JetBrains Mono on Linux,
+   because none of -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Mono", Menlo or Consolas exists there. Shipping both
+   as woff2 makes that resolution independent of whatever fonts the runner image happens to carry. The tokens stay untouched. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: block;
+  src: url("../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+/* Nothing moves in a screenshot. Playwright also disables animations; this keeps the page still when opened by hand. */
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+  caret-color: transparent !important;
+}
+
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px;
+  width: 1280px;
+}
+
+.gallery__surface-title {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* One wrapper per case; the test screenshots exactly this box, so a baseline is one component, not the page. */
+.gallery__case {
+  position: relative; /* clips AppShell's off-screen skip link */
+  overflow: hidden;
+  padding: 12px;
+  background: var(--wh-color-bg);
+}
+
+/* AppShell is min-height: 100vh; in a case box that would make the baseline as tall as the viewport. */
+.gallery__case .wh-shell {
+  min-height: 0;
+}
+
+.gallery__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
