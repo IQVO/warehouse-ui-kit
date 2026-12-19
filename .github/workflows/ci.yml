@@ -292,6 +292,7 @@ jobs:
       - prop-fuzz
       - mutation
       - consumers
+      - visual
       - build
       - dependency-audit
       - trivy-scan
