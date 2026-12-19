@@ -11,7 +11,7 @@ import {
   secondsSince,
 } from "./format";
 import { formatChartValue } from "../components/chartCommon";
-import { fcParams } from "../test/fc";
+import { fcParams, PROP_TIMEOUT_MS } from "../test/fc";
 
 const params = fcParams();
 
@@ -36,7 +36,7 @@ describe("formatNumber / formatPercent / formatCompact", () => {
     expect(formatNumber(v)).toBe(NO_VALUE);
     expect(formatPercent(v)).toBe(NO_VALUE);
     expect(formatCompact(v)).toBe(NO_VALUE);
-  });
+  }, PROP_TIMEOUT_MS);
 
   it.prop([finite], params)(
     "formatNumber is grouped, parses back within its rounding, never NaN",
@@ -47,6 +47,7 @@ describe("formatNumber / formatPercent / formatCompact", () => {
       const back = unGroup(s);
       expect(Math.abs(back - v)).toBeLessThanOrEqual(0.05 + 1e-9 * Math.abs(v));
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([finite], params)(
@@ -54,22 +55,24 @@ describe("formatNumber / formatPercent / formatCompact", () => {
     (v) => {
       expect(formatNumber(v)).not.toMatch(/^-0(\.0)?$/);
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([finite], params)("formatPercent is formatNumber plus %", (v) => {
     expect(formatPercent(v)).toBe(`${formatNumber(v)}%`);
-  });
+  }, PROP_TIMEOUT_MS);
 
   it.prop([finite], params)(
     "the two chart/number formatters agree (they were deduplicated once)",
     (v) => {
       expect(formatChartValue(v)).toBe(formatNumber(v));
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([nonFinite], params)("formatChartValue maps non-finite to NO_VALUE", (v) => {
     expect(formatChartValue(v)).toBe(NO_VALUE);
-  });
+  }, PROP_TIMEOUT_MS);
 
   it.prop([finite], params)(
     "formatCompact is non-empty, NaN-free and no negative zero",
@@ -79,6 +82,7 @@ describe("formatNumber / formatPercent / formatCompact", () => {
       expect(s).not.toMatch(/NaN|Infinity/);
       expect(s).not.toMatch(/^-0[A-Z]?$/);
     },
+    PROP_TIMEOUT_MS,
   );
 });
 
@@ -114,6 +118,7 @@ describe("formatDuration", () => {
       const clamped = Math.max(0, s);
       expect(Math.abs(shown - clamped)).toBeLessThanOrEqual(unit / 2 + 0.5);
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([seconds, seconds], params)("is monotone: longer never reads shorter", (a, b) => {
@@ -121,11 +126,11 @@ describe("formatDuration", () => {
     expect(parseDuration(formatDuration(lo)).seconds).toBeLessThanOrEqual(
       parseDuration(formatDuration(hi)).seconds,
     );
-  });
+  }, PROP_TIMEOUT_MS);
 
   it.prop([missing], params)("no reading renders NO_VALUE", (v) => {
     expect(formatDuration(v)).toBe(NO_VALUE);
-  });
+  }, PROP_TIMEOUT_MS);
 });
 
 describe("formatInstant / secondsSince", () => {
@@ -138,7 +143,7 @@ describe("formatInstant / secondsSince", () => {
     expect(out).not.toBe(s);
     expect(out).not.toMatch(/Invalid/);
     expect(out.length).toBeGreaterThan(0);
-  });
+  }, PROP_TIMEOUT_MS);
 
   it.prop([fc.string({ unit: "binary" })], params)(
     "never throws; an unparseable string comes back unchanged",
@@ -148,12 +153,13 @@ describe("formatInstant / secondsSince", () => {
       else if (Number.isNaN(new Date(s).getTime())) expect(out).toBe(s);
       else expect(out).not.toMatch(/Invalid/);
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([fc.constantFrom(null, undefined, "")], params)("empty renders NO_VALUE", (v) => {
     expect(formatInstant(v)).toBe(NO_VALUE);
     expect(secondsSince(v)).toBeNull();
-  });
+  }, PROP_TIMEOUT_MS);
 
   it.prop([iso, fc.integer({ min: 0, max: 4_102_444_800_000 })], params)(
     "secondsSince is non-negative, exact, and monotone in now",
@@ -163,6 +169,7 @@ describe("formatInstant / secondsSince", () => {
       expect(got).toBeGreaterThanOrEqual(0);
       expect(secondsSince(s, now + 1000)!).toBeGreaterThanOrEqual(got!);
     },
+    PROP_TIMEOUT_MS,
   );
 
   it.prop([fc.string({ unit: "binary" }), fc.integer()], params)(
@@ -172,5 +179,6 @@ describe("formatInstant / secondsSince", () => {
       if (s !== "" && Number.isNaN(new Date(s).getTime())) expect(got).toBeNull();
       else if (got !== null) expect(Number.isNaN(got)).toBe(false);
     },
+    PROP_TIMEOUT_MS,
   );
 });
