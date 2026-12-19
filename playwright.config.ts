@@ -38,7 +38,9 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { browserName: "chromium" } }],
   webServer: {
-    command: "npm run gallery:build && npm run gallery:preview",
+    // The gallery is built first (npm run test:visual). `node vite.js` directly, not `npm run`/`npx`: Playwright stops the
+    // server it started, and a wrapper process can outlive it and block the next run on vite's preview lock.
+    command: "node node_modules/vite/bin/vite.js preview -c gallery/vite.config.ts",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

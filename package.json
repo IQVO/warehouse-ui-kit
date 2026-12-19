@@ -29,8 +29,8 @@
     "test:watch": "vitest",
     "gallery:build": "vite build -c gallery/vite.config.ts",
     "gallery:preview": "vite preview -c gallery/vite.config.ts",
-    "test:visual": "playwright test",
-    "test:visual:update": "playwright test --update-snapshots"
+    "test:visual": "npm run gallery:build && playwright test",
+    "test:visual:update": "npm run gallery:build && playwright test --update-snapshots"
   },
   "peerDependencies": {
     "react": "^19.0.0",
