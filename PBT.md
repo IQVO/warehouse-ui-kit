@@ -53,11 +53,11 @@ Each property was mutation-checked (break the code under test, see it fail and s
 | `KpiStat`: `unavailable` still shows the value | `(0, undefined, "unavailable")` |
 | `StatusPill`: `tone` prop ignored | `("", "success")` |
 
-Equivalent mutants (not killable): `useFetch` catch path without `id !== requestId.current` (a superseded request is always aborted first, so `controller.signal.aborted` already covers it: the id check is defense in depth); `FunnelChart.widthAt` without `safeValue` (NaN → ratio NaN → width 0, ±Infinity → clamped to the same 0/1).
+Equivalent mutants (not killable): `useFetch` success and catch paths without `id !== requestId.current` (a superseded request is always aborted first, so `controller.signal.aborted` already covers it: the id check is defense in depth); `FunnelChart.widthAt` without `safeValue` (NaN → ratio NaN → width 0, ±Infinity → clamped to the same 0/1).
 
 ## Not covered, and why
 
-- `useFetch` polling and the `visibilitychange` pause/resume: needs fake timers plus a document visibility model; the example tests in `useFetch.test.tsx` pin the main cases. Next candidate for a second state machine.
+- ~~`useFetch` polling and the `visibilitychange` pause/resume~~: covered since wave 2 by the second state machine (`useFetch.polling.prop.test.tsx`, see "Model-based coverage").
 - `AppShell`, `Breadcrumbs`, `LaunchTile`, `Timeline`, `NavigationContext`: structural markup/ARIA with no pure logic worth a generator beyond what the example tests pin; no DOM snapshots against random data.
 - `FreshnessBadge`'s private `formatLag` differs from `formatDuration` (`1.5h` vs `1h 30m`); only its no-NaN contract is a property.
 - Unit tests with real `Intl`/time zones: `formatInstant` output is local-time and locale-fixed to `en-US`; the properties assert shape and fall-through, not an exact string.
@@ -80,3 +80,65 @@ Behavior changes in 2, 5 and 6 are visible to consumers but only for inputs the 
 - `truncateLabel(label, 0)` returns `"…"` (length 1 > 0). Callers pass 12–15; the property covers `maxChars ≥ 1`.
 - `FreshnessBadge` renders a negative lag (clock skew) as `-5s behind` in a green badge; not asserted.
 - `fc.date`-based `formatInstant` assertions are time-zone independent; an `IANA` zone matrix is not generated.
+
+## Model-based coverage (wave 2)
+
+> Fleet standard, sections 1-2 (`fc.commands` + `fc.asyncModelRun`). Mutation scores for everything below: `MUTATION.md`.
+
+### Classes
+
+| Module | Class | Test |
+|---|---|---|
+| `src/hooks/useFetch.ts` | A (stateful hook: request ids, abort, url target, poll timer, visibility listener) | two model-based tests, below |
+| `src/utils/format.ts` | B (pure formatters) | `format.prop.test.ts` (wave 1), `format.test.ts` |
+| `src/components/chartCommon.ts` | B (pure chart helpers) | `chartCommon.prop.test.ts` (wave 1) |
+| `BarChart`, `LineChart`, `FunnelChart` | B (pure render of a series to SVG geometry) | `charts.prop.test.tsx` (no NaN/Infinity, wave 1), `charts.geometry.prop.test.tsx` (geometry relations, wave 2) |
+| `KpiStat` | B (tone/state/format decisions) | `KpiStat.prop.test.tsx` (reference oracle for the threshold tone, wave 2), `components.prop.test.tsx` |
+| `StatusPill`, `FreshnessBadge` | B (status/lag to tone and text) | `badges.prop.test.tsx` (wave 2), `components.prop.test.tsx` |
+| `Timeline` | B (step state to glyph, label, tone) | `Timeline.prop.test.tsx` (wave 2) |
+| `DataTable` | B (rows/loading/empty) | `components.prop.test.tsx` (wave 1), `DataTable.test.tsx` (examples; it renders a `<style>`, see the memory note on `renderOnce`) |
+| `AppShell`, `Card`, `LaunchTile`, `NavigationContext` | E | markup and context wiring, no decision logic; example tests only |
+| `src/index.ts`, `src/tokens/tokens.css` | E | re-exports and tokens |
+
+No reducer, store, queue or cache lives in the kit: `useFetch` is the only class-A module.
+
+### Model-based tests
+
+| File | Model | Commands | Postconditions and invariants | Coverage asserted (`modelCoverage().expectReached`) |
+|---|---|---|---|---|
+| `src/hooks/useFetch.prop.test.tsx` | url (or `null`), ids issued, the one id allowed to land, data/error, loading/refreshing, pending ids | `refetch`; `settle(pending #k, ok / http 404,500,503 / network)` in any order; `changeUrl("/a","/b","/c", null)` | after every command: state equals the model; the url of every fetch is the current target; error status, url and message; `loading ⇒ data null`, `refreshing ⇒ data`, never both; a `null` url issues nothing and `refetch` is a no-op | every command; latest settles ok/http/net; a superseded settle; stale; refreshing; no url; two requests in flight |
+| `src/hooks/useFetch.polling.prop.test.tsx` | clock, `pollMs` (unset, 0, 1, 250, 1000, 5000), `pauseWhenHidden` (explicit or the default), visibility, enabled, interval start time, request count, server up/down, last good call, `lastUpdatedAt` | `advance(ms)` (0, 1, pollMs-1, pollMs, pollMs+1, any up to 4 periods), `show tab` / `hide tab`, `enabled=true/false`, `refetch`, `server up/down` | after every command: number of requests (and their url) equals the model's tick arithmetic, exactly one interval timer iff the model has one, data/error/stale, `lastUpdatedAt` equals the fake clock of the last success; unmount leaves no timer and aborts the last request | every command; interval running at the end; stale; more than 3 requests; paused by a hidden tab |
+
+Both run with plain `it` + `await fc.assert(fc.asyncProperty(...), fcParams())`, so the coverage check runs after the property and the test name never carries a seed (StrykerJS, see `MUTATION.md`). Timers and `Date` are faked with `vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] })`; `setTimeout` stays real because React and RTL use it. Each fetch in the polling model answers at once, so every command ends settled; the race between in-flight answers is the first model's job (it holds every answer and releases them one by one in a generated order, never with `waitAll`).
+
+### Hand mutations (each new property failed and shrank, then the code was reverted)
+
+| Mutation | Shrunk counterexample |
+|---|---|
+| `useFetch`: url-change abort dropped (`[url]` → `[]`) | `[changeUrl(null), settle(pending #0, ok)]` |
+| `useFetch`: poll interval `pollMs * 2` | `[{pollMs: 1, pause: false, visible: false, serverOk: false}, advance(1ms)]` |
+| `useFetch`: becoming visible does not fetch at once | `[{pollMs: 5000, pause: true, visible: false, ...}, show tab]` |
+| `useFetch`: `pauseWhenHidden` defaults to false | `[{pollMs: 5000, pause: true, pauseExplicit: false, visible: false, ...}]` (no command: the interval must not start) |
+| `useFetch`: hidden tab does not stop the interval; interval started while hidden; no abort on unmount; `lastUpdatedAt` off by 1 ms | killed (polling model) |
+| `useFetch`: failed refresh blanks data / refresh sets `loading` | `[settle(ok), refetch, settle(pending #0, net)]` / `[settle(ok), refetch]` |
+| `KpiStat`: `value > warnAbove` → `>=` | `[0, {warnAbove: 0}, undefined, "ok"]` |
+| `KpiStat`: delta good/bad swapped | `[-1, "up", "ok"]` |
+| `KpiStat`: caption kept when unavailable | `[" ", "unavailable"]` |
+| `FreshnessBadge`: stale at `>=`; minutes up to `<= 3600` | `[120, undefined]`; `[3600, undefined]` |
+| `StatusPill`: `sm` padding equals `md` | `["", undefined, "sm"]` |
+| `Timeline`: connector after the last step; unavailable reason for any state | one `done` step |
+| `BarChart`: no 2-unit floor; vertical bar off-centre | `[89, 1, 0]`; `[2]` |
+| `LineChart`: y not inverted; x spacing `i / n` | `[0]` with threshold 1; `[0, 0]` |
+| `FunnelChart`: conversion against the previous stage; connector widths swapped | `[0, 2, 0]`; `[0, 1]` |
+
+The `useFetch` id-guard on the success path (`if (controller.signal.aborted)` only) now survives: since the fix below every newer request aborts the older one first, so the id check is the same defense in depth as on the catch path (equivalent, listed in `MUTATION.md`).
+
+### Findings (wave 2)
+
+7. `useFetch`: switching the url to `null` ("no order id typed yet") left the previous url's request in flight, unaborted and still the latest id, so its answer landed: the old url's data, or its error, painted under the empty target. Shrunk: `[changeUrl(null), settle(pending #0, ok)]` and `[changeUrl(null), settle(pending #0, net)]`. Fixed in its own commit: the in-flight request is aborted when the url changes (and on unmount, as before), and the success path honours the abort like the error path did. Regression tests in `useFetch.test.tsx`. This restores the documented contract (the hook's own comment: "the screen never paints one URL's data under another's"); no output changes for a non-null url.
+
+### Observations (wave 2, not changed)
+
+- `useFetch` with `enabled: false` stops polling but does not abort a request already in flight: it still lands (same url, so no mix-up). Consistent with the docs ("skip fetching without unmounting"); not asserted either way beyond the polling model, where every answer is immediate.
+- `useFetch`: re-dispatching `visibilitychange` while already visible fetches again (one extra request per event). Browsers fire it only on a real change; the model reproduces the current behaviour.
+

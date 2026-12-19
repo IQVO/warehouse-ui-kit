@@ -23,6 +23,7 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:prop": "vitest run prop.test",
+    "test:mutation": "stryker run",
     "test:watch": "vitest"
   },
   "peerDependencies": {
@@ -31,6 +32,8 @@
   },
   "devDependencies": {
     "@fast-check/vitest": "^0.6.2",
+    "@stryker-mutator/core": "^10.2.0",
+    "@stryker-mutator/vitest-runner": "^10.2.0",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",

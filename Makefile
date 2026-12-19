@@ -5,7 +5,7 @@
 # used across every repo in the warehouse-systems fleet, including the
 # eight Go bounded-context repos.
 
-.PHONY: help install lint typecheck test prop build dependency-audit check check-all
+.PHONY: help install lint typecheck test prop mutation build dependency-audit check check-all
 
 help:
 	@echo "warehouse-ui-kit — local quality gate (targets mirror .github/workflows/ci.yml)"
@@ -16,6 +16,7 @@ help:
 	@echo "  typecheck         tsc -b --noEmit"
 	@echo "  test              vitest run"
 	@echo "  prop              property tests only, FC_RUNS=2000 (fast-check; override FC_RUNS)"
+	@echo "  mutation          StrykerJS mutation run, incremental (see MUTATION.md)"
 	@echo "  build             tsc -b && vite build"
 	@echo "  dependency-audit  npm audit --audit-level=high"
 	@echo ""
@@ -37,6 +38,10 @@ test:
 # Same selection as the CI job prop-fuzz. FC_RUNS raises the case count.
 prop:
 	FC_RUNS=$${FC_RUNS:-2000} npm run test:prop
+
+# StrykerJS mutation run (incremental; see MUTATION.md). Not part of `check`: it takes minutes.
+mutation:
+	npm run test:mutation
 
 build:
 	npm run build

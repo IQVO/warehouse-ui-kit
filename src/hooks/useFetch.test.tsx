@@ -120,4 +120,49 @@ describe("useFetch", () => {
     renderHook(() => useFetch("/orders/1", { enabled: false }));
     expect(fetch).not.toHaveBeenCalled();
   });
+  /**
+   * Regression (model-based test in useFetch.prop.test.tsx, shrunk
+   * counterexample `[changeUrl(null), settle(pending #0, ...)]`): the answer
+   * for the previous url landed after the url became null, showing that
+   * url's data or error under an empty target.
+   */
+  it.each([
+    ["data", () => jsonResponse({ order: "A-1" })],
+    ["an error", () => jsonResponse(null, 503)],
+  ] as const)("never shows the previous url's %s once the url becomes null", async (_label, answer) => {
+    let settle!: (r: Response) => void;
+    vi.mocked(fetch).mockImplementation(
+      () => new Promise<Response>((resolve) => (settle = resolve)),
+    );
+    const { result, rerender } = renderHook(({ url }: { url: string | null }) => useFetch<unknown>(url), {
+      initialProps: { url: "/orders/A-1" as string | null },
+    });
+    expect(result.current.loading).toBe(true);
+
+    rerender({ url: null });
+    await act(async () => {
+      settle(answer());
+    });
+
+    expect(result.current).toMatchObject({ data: null, error: null, loading: false, stale: false });
+    expect(result.current.lastUpdatedAt).toBeNull();
+    expect(vi.mocked(fetch).mock.calls[0]![1]!.signal!.aborted).toBe(true);
+  });
+  it.each([
+    ["a null url", null, {}],
+    ["enabled: false", "/x", { enabled: false }],
+  ] as const)("with %s it starts idle: no request, not loading, not refreshing", async (_l, url, opts) => {
+    const { result } = renderHook(() => useFetch<unknown>(url, opts));
+    await act(async () => {});
+    expect(fetch).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ data: null, loading: false, refreshing: false, error: null, stale: false });
+  });
+
+  it("names its error FetchError, so callers can tell it from other errors", async () => {
+    vi.mocked(fetch).mockResolvedValue(jsonResponse(null, 404));
+    const { result } = renderHook(() => useFetch<unknown>("/orders/9"));
+    await waitFor(() => expect(result.current.error).not.toBeNull());
+    expect(result.current.error!.name).toBe("FetchError");
+    expect(result.current.error!.message).toBe("Request failed with 404 Error");
+  });
 });

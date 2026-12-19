@@ -136,7 +136,7 @@ export function useFetch<T>(
         );
       }
       const data = (await res.json()) as T;
-      if (id !== requestId.current) return;
+      if (controller.signal.aborted || id !== requestId.current) return;
       setState({
         data,
         loading: false,
@@ -204,8 +204,12 @@ export function useFetch<T>(
     };
   }, [active, run, pollMs, pauseWhenHidden]);
 
-  // Abort any in-flight request on unmount.
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Abort any in-flight request when the target url changes, and on unmount.
+  // A change to another url also aborts in run(), but a change to `null`
+  // ("no order id typed yet") issues no request: without this the previous
+  // url's answer still landed and painted its data (or its error) under the
+  // empty target, the exact mix-up the render-time reset above prevents.
+  useEffect(() => () => abortRef.current?.abort(), [url]);
 
   return {
     data: state.data,
