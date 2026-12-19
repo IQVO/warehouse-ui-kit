@@ -5,7 +5,7 @@ What agent harness this repo has, what each piece runs, and when. Model (from
 **guides** steer an agent before it acts (feedforward), **sensors** report after it acts (feedback);
 each is **computational** (deterministic) or **inferential** (LLM). This is the shared React component
 and design-token library the console and every `web/` remote build against, not a Go bounded context:
-there is no coverage gate, arch-test, bdd, mutation, api-lint, docs-api-drift or helm chart here.
+there is no coverage gate, arch-test, bdd, api-lint, docs-api-drift or helm chart here.
 Only what is listed below exists.
 
 harness-template: v4
@@ -33,14 +33,17 @@ All jobs below are in `.github/workflows/ci.yml` (PR and push to develop/main) u
 | `file-length` | oxlint with `.oxlintrc.file-length.json` on the TypeScript files a PR into develop touches (plus a self-test); full-tree backlog report otherwise | yes (backlog report is informational) |
 | `typecheck` | `npm run typecheck` (`tsc -b --noEmit`) | yes |
 | `guide-lint` | `guide_lint.py` (skills load, cited paths and `make` targets exist, context budget), `repo_lint.py` (workflow paths, `needs:`, Dependabot, stale owner, placeholders), `test_hook.py`, `test_red_issue.py`, `test_repo_lint.py` | yes |
-| `test` | `npm test` (vitest, jsdom + Testing Library) | yes |
-| `build` | `npm run build` (`tsc -b && vite build`) | yes |
+| `test` | `npm test` (vitest, jsdom + Testing Library): example, property (200 runs), accessibility (axe), design-token contrast and public-API tests | yes |
+| `prop-fuzz` | `FC_RUNS=2000 npm run test:prop`; nightly `fuzz-nightly.yml` at 50000 | yes (nightly opens `harness:red`, never blocks a PR) |
+| `mutation` | StrykerJS, incremental, on PRs; `mutation-weekly.yml` runs it in full | yes (below `thresholds.break`) |
+| `consumers` | builds the kit from the PR, then type-checks, tests and builds `warehouse-console` and `warehouse-floor-client` (their `develop`) against it | yes |
+| `build` | `npm run build` (`tsc -b && vite build`) then `npm run check:dist` (entry points, export list in `scripts/api-surface.json`, types, tokens, peers) | yes |
 | `dependency-audit` | `npm audit --audit-level=high` | yes |
 | `trivy-scan` | Trivy filesystem scan, CRITICAL/HIGH with a fix | yes |
 | CodeQL | `.github/workflows/codeql.yml` (PR, push, weekly) | yes |
 
 Local gates: `make check-fast` (lint + typecheck; the agent Stop hook runs it), `make check` (lint,
-typecheck, test, build), `make check-all` (check + dependency-audit), `make guide-lint`,
+typecheck, test, build + check-dist), `make check-all` (check + dependency-audit), `make guide-lint`,
 `make harness-test`.
 
 ## Agent runtime harness

@@ -31,8 +31,12 @@ paths:
   library entry in `vite.config.ts` is that file.
 - **No router import.** Navigation is injected via `NavigationProvider` in
   `src/navigation/NavigationContext.tsx`; the kit never imports react-router.
-- **Tests:** `*.test.tsx` beside the component, Vitest + React Testing Library, jsdom;
-  setup in `src/test/setup.ts` (does `cleanup()` after each test). Test files must not
-  enter `tsconfig.app.json`.
+- **Tests (every component gets all of these):** an example test beside it (`Xxx.test.tsx`, Testing Library, query by
+  role and name); a property test when it formats, scales or decides (`Xxx.prop.test.tsx`, `src/test/fc.ts`, render-heavy
+  ones through `renderOnce`); an entry in `src/a11y.test.tsx` for each state it can be in (axe); and, if it is exported, a
+  line in `scripts/api-surface.json`. Add its file to `mutate` in `stryker.config.json` unless it is only inline styling.
+  Setup is `src/test/setup.ts`. Test files must not enter `tsconfig.app.json`.
+- **Contrast is a token property:** any new colour token that carries text gets a pair in `src/tokens/tokens.test.ts`
+  (4.5:1; 3:1 for non-text). `var(--wh-*)` must name a declared token or one the component itself assigns.
 - **TypeScript:** `erasableSyntaxOnly`, `verbatimModuleSyntax` (use `import type`), and
   `noUnusedLocals` are on; oxlint config in `.oxlintrc.json`.

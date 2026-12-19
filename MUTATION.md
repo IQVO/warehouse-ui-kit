@@ -25,10 +25,14 @@ re-export barrel (`useFetch.ts`, `format.ts`, `chartCommon.ts`), plus the compon
 `BarChart`, `LineChart`, `FunnelChart` (geometry), `KpiStat` (tone/state/format), `StatusPill` and
 `FreshnessBadge` (status/lag to tone), `Timeline` (step state), `DataTable` (rows/loading/empty).
 
-Not mutated: `AppShell.tsx`, `Card.tsx`, `LaunchTile.tsx`, `NavigationContext.tsx` (class E in `PBT.md`: markup,
-ARIA and context wiring with no decision logic; a first run that included every `.tsx` scored 45.69 over 1055
-mutants, and these four files had no killed mutant at all because no unit test reads their inline styles). CSS
-files are never mutated.
+Also mutated since the shell tests landed (`src/components/shell.test.tsx`, 28 mutants, all killed in a probe run):
+`AppShell.tsx` (landmarks, `aria-current`, skip link, slots), `LaunchTile.tsx` and `NavigationContext.tsx` (which link
+component is used where).
+
+Not mutated: `Card.tsx`. Its only logic is inline style values (a first run that included it left every style mutant
+alive: `background`, `border`, `borderRadius`, `overflow`, the header flex layout). No unit test can decide what a style
+looks like; that needs a visual-regression tool, which is not adopted. Its structure (heading vs node title, header only
+with a title or actions, padding) is pinned by `shell.test.tsx`. CSS files are never mutated.
 
 Static mutants (module-level tables evaluated once at import: `STATUS_TONE`, `TONE_VARS`, `CHART_TONE_COLOR`,
 `STATE_GLYPH`, the geometry constants) are ignored (`ignoreStatic`).

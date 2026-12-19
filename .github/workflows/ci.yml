@@ -162,6 +162,42 @@ jobs:
           path: reports/mutation/
           if-no-files-found: ignore
 
+  # Consumer contract. warehouse-console and warehouse-floor-client depend on this kit through `file:../warehouse-ui-kit`,
+  # and THEIR CI checks out this repo's develop, so a breaking change here used to go red in the consumers only after it
+  # merged. This job builds the kit from the PR and type-checks, tests and builds each consumer (its develop) against it.
+  # A red job means: change the kit compatibly, or open the matching consumer PR first and say so in this one.
+  consumers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        consumer: [warehouse-console, warehouse-floor-client]
+    steps:
+      # Pinned to immutable commit SHAs to prevent tag-rewrite supply-chain risk.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: warehouse-ui-kit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: IQVO/${{ matrix.consumer }}
+          ref: develop
+          path: ${{ matrix.consumer }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22"
+      - run: npm ci && npm run build
+        working-directory: warehouse-ui-kit
+      - run: npm ci
+        working-directory: ${{ matrix.consumer }}
+      - run: npm run typecheck
+        working-directory: ${{ matrix.consumer }}
+      # --retry=1: warehouse-console has a few timing-sensitive tests that fail once in a while under a loaded runner.
+      - run: npx vitest run --retry=1
+        working-directory: ${{ matrix.consumer }}
+      - run: npm run build
+        working-directory: ${{ matrix.consumer }}
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -173,6 +209,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The built package is the contract: entry points, the export list in scripts/api-surface.json, the type
+      # declarations, the token stylesheet, react kept as a peer (see scripts/check-dist.mjs).
+      - run: npm run check:dist
 
   dependency-audit:
     runs-on: ubuntu-latest
