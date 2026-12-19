@@ -28,12 +28,18 @@ layout or a chart type does (`CLAUDE.md`). A one-off screen layout stays in the 
 5. **New domain status?** Edit `src/components/StatusPill.tsx` only: add the literal to
    `DomainStatus` under its owning context's comment and to `STATUS_TONE`. Mirror the Go
    domain enum exactly; never invent UI-only labels.
-6. **Test it** in `src/components/Xxx.test.tsx` (pattern: `src/components/BarChart.test.tsx`,
-   `src/components/KpiStat.test.tsx`): `render`, query by role/text, assert the empty
-   state, the missing-value dash, and one behavior that would fail if the component broke.
+6. **Test it** (all four, none optional):
+   - `src/components/Xxx.test.tsx`: `render`, query by role/name, the empty state, the missing-value dash, and one
+     behaviour that would fail if the component broke (pattern: `BarChart.test.tsx`, `KpiStat.test.tsx`, `shell.test.tsx`).
+   - `src/components/Xxx.prop.test.tsx` if it formats, scales or decides: `it.prop` from `@fast-check/vitest` with
+     `fcParams()` from `src/test/fc.ts`; render-heavy properties through `renderOnce` (see `PBT.md`).
+   - an entry per state in `src/a11y.test.tsx` (axe; the file's `expectAccessible` helper).
+   - for a new colour token that carries text, the pair in `src/tokens/tokens.test.ts` (contrast).
    Setup is already global (`src/test/setup.ts`). Tests stay out of `tsconfig.app.json`.
-7. **Verify:** `make check` (lint, typecheck, test, build). Confirm the export reached the
-   built types: `grep -n Xxx dist/src/index.d.ts` after `npm run build`.
+7. **Verify:** `make check` (lint, typecheck, test, build, check-dist). Add the export name to
+   `scripts/api-surface.json` in the same commit (`check-dist` and `src/index.api.test.ts` fail until you do), add the
+   file to `mutate` in `stryker.config.json` unless it is only inline styling, then `npx stryker run --mutate
+   src/components/Xxx.tsx --incrementalFile reports/probe.json` and kill or document every survivor.
 8. **Hand off to consumers:** follow the `ship-ui-kit-change` skill. A remote that wants
    the component must rebuild against the new `dist/`.
 

@@ -5,7 +5,7 @@
 # used across every repo in the warehouse-systems fleet, including the
 # eight Go bounded-context repos.
 
-.PHONY: help install lint typecheck test prop mutation build dependency-audit check check-all
+.PHONY: help install lint typecheck test prop mutation build check-dist dependency-audit check check-all
 
 help:
 	@echo "warehouse-ui-kit — local quality gate (targets mirror .github/workflows/ci.yml)"
@@ -18,6 +18,7 @@ help:
 	@echo "  prop              property tests only, FC_RUNS=2000 (fast-check; override FC_RUNS)"
 	@echo "  mutation          StrykerJS mutation run, incremental (see MUTATION.md)"
 	@echo "  build             tsc -b && vite build"
+	@echo "  check-dist        the BUILT package: entry points, export list, types, tokens, peers (run after build)"
 	@echo "  dependency-audit  npm audit --audit-level=high"
 	@echo ""
 	@echo "  check             FAST bundle: lint typecheck test build"
@@ -46,11 +47,15 @@ mutation:
 build:
 	npm run build
 
+# The built package is what consumers import: scripts/api-surface.json is the export contract.
+check-dist: build
+	npm run check:dist
+
 dependency-audit:
 	npm audit --audit-level=high
 
 # The fast self-correction loop: run this after every change, before committing.
-check: lint typecheck test build
+check: lint typecheck test check-dist
 
 # The fuller gate a human runs before pushing.
 check-all: check dependency-audit

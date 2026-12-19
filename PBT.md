@@ -97,7 +97,7 @@ Behavior changes in 2, 5 and 6 are visible to consumers but only for inputs the 
 | `StatusPill`, `FreshnessBadge` | B (status/lag to tone and text) | `badges.prop.test.tsx` (wave 2), `components.prop.test.tsx` |
 | `Timeline` | B (step state to glyph, label, tone) | `Timeline.prop.test.tsx` (wave 2) |
 | `DataTable` | B (rows/loading/empty) | `components.prop.test.tsx` (wave 1), `DataTable.test.tsx` (examples; it renders a `<style>`, see the memory note on `renderOnce`) |
-| `AppShell`, `Card`, `LaunchTile`, `NavigationContext` | E | markup and context wiring, no decision logic; example tests only |
+| `AppShell`, `Card`, `LaunchTile`, `NavigationContext` | E | markup and context wiring, no decision logic; example tests (`shell.test.tsx`: landmarks, `aria-current`, injected link) and axe (`a11y.test.tsx`). All but `Card` are mutation-tested |
 | `src/index.ts`, `src/tokens/tokens.css` | E | re-exports and tokens |
 
 No reducer, store, queue or cache lives in the kit: `useFetch` is the only class-A module.

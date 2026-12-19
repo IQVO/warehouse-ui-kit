@@ -1,0 +1,33 @@
+{
+  "_comment": "The runtime export list of @warehouse/ui-kit: the contract the console and the remotes build against. Edit it in the same commit as the export. Read by src/index.api.test.ts and scripts/check-dist.mjs.",
+  "runtime": [
+    "AppShell",
+    "BarChart",
+    "Breadcrumbs",
+    "Card",
+    "DataTable",
+    "FetchError",
+    "FreshnessBadge",
+    "FunnelChart",
+    "KpiStat",
+    "LaunchTile",
+    "LineChart",
+    "NO_VALUE",
+    "NavigationProvider",
+    "StatusPill",
+    "Timeline",
+    "formatCompact",
+    "formatDuration",
+    "formatInstant",
+    "formatNumber",
+    "formatPercent",
+    "secondsSince",
+    "useFetch",
+    "useLinkComponent"
+  ],
+  "files": [
+    "dist/ui-kit.es.js",
+    "dist/ui-kit.css",
+    "dist/src/index.d.ts"
+  ]
+}
