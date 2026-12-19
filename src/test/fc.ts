@@ -6,16 +6,40 @@
  * CI job `prop-fuzz`, 50000 in the nightly workflow. `FC_SEED` replays a
  * failure; fast-check prints the seed and the shrunk counterexample itself.
  */
-export function fcRuns(fallback = 200): number {
+export function fcRuns(fallback = defaultRuns()): number {
   const raw = Number(process.env.FC_RUNS);
   return Number.isInteger(raw) && raw > 0 ? raw : fallback;
 }
 
+/**
+ * Cases per property when FC_RUNS is unset: 200, or {@link STRYKER_RUNS} inside a StrykerJS worker. Every surviving
+ * mutant re-runs each property that covers it to the end, so the case count multiplies the whole mutation run
+ * (see MUTATION.md). Only the mutation run uses it: `npm test`, `prop-fuzz` (2000) and the nightly (50000) do not.
+ */
+function defaultRuns(): number {
+  return process.env.STRYKER_MUTATOR_WORKER === undefined ? 200 : STRYKER_RUNS;
+}
+
+/** fast-check's own default; enough to kill a mutant in practice (it usually fails on one of the first cases). */
+export const STRYKER_RUNS = 100;
+
+/**
+ * Seed of every property under StrykerJS (`npm run test:mutation`; Stryker sets STRYKER_MUTATOR_WORKER in its
+ * workers). `@fast-check/vitest` names a property test "<label> (with seed=<seed>)": with a random seed the name
+ * differs between Stryker's dry run and each mutant run, Stryker's per-test filter then matches nothing and every
+ * property is silently skipped, so the mutants it would kill survive. A fixed seed keeps the names stable.
+ */
+export const STRYKER_SEED = 20261219;
+
 export function fcParams(): { numRuns: number; seed?: number } {
-  const seed = Number(process.env.FC_SEED);
-  return Number.isInteger(seed) && process.env.FC_SEED !== ""
-    ? { numRuns: fcRuns(), seed }
-    : { numRuns: fcRuns() };
+  const raw =
+    process.env.FC_SEED !== undefined && process.env.FC_SEED !== ""
+      ? process.env.FC_SEED
+      : process.env.STRYKER_MUTATOR_WORKER === undefined
+        ? undefined
+        : String(STRYKER_SEED);
+  const seed = Number(raw);
+  return raw !== undefined && Number.isInteger(seed) ? { numRuns: fcRuns(), seed } : { numRuns: fcRuns() };
 }
 
 /** Per-test timeout: rendering/model-based properties scale with FC_RUNS. */

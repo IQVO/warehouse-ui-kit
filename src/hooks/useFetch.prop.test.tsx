@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it as plainIt, vi } from "vitest";
 import { it } from "@fast-check/vitest";
 import * as fc from "fast-check";
 import { act, renderHook } from "@testing-library/react";
 import { FetchError, useFetch } from "./useFetch";
 import type { FetchState } from "./useFetch";
 import { fcParams, PROP_TIMEOUT_MS } from "../test/fc";
+import { modelCoverage } from "../test/modelCoverage";
 
 const params = fcParams();
 
@@ -85,7 +86,11 @@ describe("useFetch: single request", () => {
  * The contract under test (see useFetch.ts): only the LATEST request issued
  * for the CURRENT url may change state; a slow older response must never
  * clobber a newer one; a failed refresh keeps the last good data and marks it
- * stale; the first load is `loading`, later ones `refreshing`. */
+ * stale; the first load is `loading`, later ones `refreshing`. A `null` url
+ * ("no order id typed yet") fetches nothing, shows nothing and `refetch` is a
+ * no-op; a response still in flight for the previous url never lands on it. */
+
+type Url = "/a" | "/b" | "/c" | null;
 
 type Outcome =
   | { kind: "ok"; body: Payload }
@@ -93,9 +98,9 @@ type Outcome =
   | { kind: "net"; thrown: string };
 
 interface Model {
-  url: string;
+  url: Url;
   issued: number; // ids handed out so far (the hook's requestId)
-  latest: number; // id whose outcome is allowed to land
+  latest: number; // id whose outcome is allowed to land (0 = none)
   data: Payload | null;
   error: Outcome | null;
   loading: boolean;
@@ -106,15 +111,25 @@ interface Model {
 
 interface Real {
   result: { current: FetchState<unknown> };
-  rerender: (props: { url: string }) => void;
+  rerender: (props: { url: Url }) => void;
   unmount: () => void;
   settlers: Map<number, (o: Outcome) => void>;
+  urls: string[]; // url of every fetch, in issue order
 }
 
-type Cmd = fc.AsyncCommand<Model, Real, true>;
+type Cmd = fc.AsyncCommand<Model, Real, false>;
+
+const coverage = modelCoverage();
+
+function issue(m: Model): void {
+  m.latest = ++m.issued;
+  m.pending.push(m.latest);
+}
 
 function check(m: Model, real: Real): void {
   const s = real.result.current;
+  expect(real.urls.length).toBe(m.issued);
+  if (m.issued > 0 && m.latest === m.issued) expect(real.urls[m.issued - 1]).toBe(m.url);
   expect(s.data).toEqual(m.data);
   expect(s.loading).toBe(m.loading);
   expect(s.refreshing).toBe(m.refreshing);
@@ -128,24 +143,33 @@ function check(m: Model, real: Real): void {
   if (m.error?.kind === "http") {
     expect(s.error).toBeInstanceOf(FetchError);
     expect((s.error as FetchError).status).toBe(m.error.status);
+    expect((s.error as FetchError).url).toBe(m.url);
+    expect(s.error!.message).toBe(`Request failed with ${m.error.status} Error`);
   }
   if (m.error?.kind === "net") {
     expect(s.error).toBeInstanceOf(FetchError);
     expect((s.error as FetchError).status).toBeNull();
+    expect((s.error as FetchError).url).toBe(m.url);
+    expect(s.error!.message).toBe(m.error.thrown);
   }
+  if (m.data !== null && m.error !== null) coverage.note("state: stale");
+  if (m.refreshing) coverage.note("state: refreshing");
+  if (m.url === null) coverage.note("state: no url");
+  if (m.pending.length > 1) coverage.note("state: two requests in flight");
 }
 
 class RefetchCmd implements Cmd {
-  check = async (): Promise<boolean> => true;
+  check = (): boolean => true;
   async run(m: Model, real: Real): Promise<void> {
     await act(async () => {
       real.result.current.refetch();
     });
-    m.latest = ++m.issued;
-    m.pending.push(m.latest);
-    m.loading = m.data === null;
-    m.refreshing = m.data !== null;
-    m.error = null;
+    if (m.url !== null) {
+      issue(m);
+      m.loading = m.data === null;
+      m.refreshing = m.data !== null;
+      m.error = null;
+    }
     check(m, real);
   }
   toString = (): string => "refetch";
@@ -158,7 +182,7 @@ class SettleCmd implements Cmd {
     this.pick = pick;
     this.outcome = outcome;
   }
-  check = async (m: Readonly<Model>): Promise<boolean> => m.pending.length > 0;
+  check = (m: Readonly<Model>): boolean => m.pending.length > 0;
   async run(m: Model, real: Real): Promise<void> {
     const id = m.pending.splice(this.pick % m.pending.length, 1)[0]!;
     const o = this.outcome;
@@ -166,6 +190,7 @@ class SettleCmd implements Cmd {
       real.settlers.get(id)!(o);
     });
     if (id === m.latest) {
+      coverage.note(`settle latest: ${o.kind}`);
       m.loading = false;
       m.refreshing = false;
       if (o.kind === "ok") {
@@ -175,6 +200,8 @@ class SettleCmd implements Cmd {
       } else {
         m.error = o;
       }
+    } else {
+      coverage.note("settle superseded");
     }
     check(m, real);
   }
@@ -183,19 +210,29 @@ class SettleCmd implements Cmd {
 }
 
 class ChangeUrlCmd implements Cmd {
-  readonly url: string;
-  constructor(url: string) {
+  readonly url: Url;
+  constructor(url: Url) {
     this.url = url;
   }
   // Re-rendering with the same url is not a change of target: nothing resets.
-  check = async (m: Readonly<Model>): Promise<boolean> => m.url !== this.url;
+  check = (m: Readonly<Model>): boolean => m.url !== this.url;
   async run(m: Model, real: Real): Promise<void> {
     await act(async () => {
       real.rerender({ url: this.url });
     });
-    m.latest = ++m.issued;
-    m.pending.push(m.latest);
-    Object.assign(m, { url: this.url, data: null, error: null, loading: true, refreshing: false, hasUpdatedAt: false });
+    if (this.url === null) {
+      m.latest = 0;
+    } else {
+      issue(m);
+    }
+    Object.assign(m, {
+      url: this.url,
+      data: null,
+      error: null,
+      loading: this.url !== null,
+      refreshing: false,
+      hasUpdatedAt: false,
+    });
     check(m, real);
   }
   toString = (): string => `changeUrl(${this.url})`;
@@ -204,14 +241,14 @@ class ChangeUrlCmd implements Cmd {
 const outcome: fc.Arbitrary<Outcome> = fc.oneof(
   { weight: 3, arbitrary: payload.map((body): Outcome => ({ kind: "ok", body })) },
   { weight: 1, arbitrary: fc.constantFrom(404, 500, 503).map((status): Outcome => ({ kind: "http", status })) },
-  { weight: 1, arbitrary: fc.constant<Outcome>({ kind: "net", thrown: "network down" }) },
+  { weight: 1, arbitrary: fc.constantFrom("network down", "").map((thrown): Outcome => ({ kind: "net", thrown })) },
 );
 
 const commands = fc.commands(
   [
-    fc.constant(new RefetchCmd()),
-    fc.tuple(fc.nat(5), outcome).map(([pick, o]) => new SettleCmd(pick, o)),
-    fc.constantFrom("/a", "/b", "/c").map((u) => new ChangeUrlCmd(u)),
+    coverage.countedAsync("refetch", fc.constant(new RefetchCmd())),
+    coverage.countedAsync("settle", fc.tuple(fc.nat(5), outcome).map(([pick, o]) => new SettleCmd(pick, o))),
+    coverage.countedAsync("changeUrl", fc.constantFrom<Url>("/a", "/b", "/c", null).map((u) => new ChangeUrlCmd(u))),
   ],
   { maxCommands: 25 },
 );
@@ -224,49 +261,62 @@ describe("useFetch: model-based (interleaved refetch / out-of-order settle / url
     vi.unstubAllGlobals();
   });
 
-  it.prop([commands], params)(
+  plainIt(
     "state always equals the model: only the latest request for the current url can land",
-    async (cmds) => {
-      const settlers = new Map<number, (o: Outcome) => void>();
-      let issuedByFetch = 0;
-      vi.mocked(fetch).mockImplementation(
-        () =>
-          new Promise<Response>((resolve, reject) => {
-            settlers.set(++issuedByFetch, (o) => {
-              if (o.kind === "ok") resolve(jsonResponse(o.body));
-              else if (o.kind === "http") resolve(jsonResponse({}, o.status));
-              else reject(o.thrown);
-            });
-          }),
-      );
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(commands, async (cmds) => {
+          const settlers = new Map<number, (o: Outcome) => void>();
+          const urls: string[] = [];
+          vi.mocked(fetch).mockImplementation(
+            (url) =>
+              new Promise<Response>((resolve, reject) => {
+                urls.push(String(url));
+                settlers.set(urls.length, (o) => {
+                  if (o.kind === "ok") resolve(jsonResponse(o.body));
+                  else if (o.kind === "http") resolve(jsonResponse({}, o.status));
+                  else reject(o.thrown);
+                });
+              }),
+          );
 
-      const hook = renderHook(({ url }) => useFetch<unknown>(url), {
-        initialProps: { url: "/a" },
-      });
-      const model: Model = {
-        url: "/a",
-        issued: 1,
-        latest: 1,
-        data: null,
-        error: null,
-        loading: true,
-        refreshing: false,
-        hasUpdatedAt: false,
-        pending: [1],
-      };
-      const real: Real = {
-        result: hook.result,
-        rerender: hook.rerender,
-        unmount: hook.unmount,
-        settlers,
-      };
-      try {
-        check(model, real);
-        await fc.asyncModelRun(() => ({ model, real }), cmds);
-        expect(issuedByFetch).toBe(model.issued);
-      } finally {
-        hook.unmount();
-      }
+          const hook = renderHook(({ url }: { url: Url }) => useFetch<unknown>(url), {
+            initialProps: { url: "/a" as Url },
+          });
+          const model: Model = {
+            url: "/a",
+            issued: 1,
+            latest: 1,
+            data: null,
+            error: null,
+            loading: true,
+            refreshing: false,
+            hasUpdatedAt: false,
+            pending: [1],
+          };
+          const real: Real = { result: hook.result, rerender: hook.rerender, unmount: hook.unmount, settlers, urls };
+          try {
+            check(model, real);
+            await fc.asyncModelRun(() => ({ model, real }), cmds);
+          } finally {
+            hook.unmount();
+          }
+        }),
+        fcParams(),
+      );
+      coverage.expectReached([
+        "cmd: refetch",
+        "cmd: settle",
+        "cmd: changeUrl",
+        "settle latest: ok",
+        "settle latest: http",
+        "settle latest: net",
+        "settle superseded",
+        "state: stale",
+        "state: refreshing",
+        "state: no url",
+        "state: two requests in flight",
+      ]);
     },
     PROP_TIMEOUT_MS,
   );
